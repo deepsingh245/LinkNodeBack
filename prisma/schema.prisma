@@ -9,49 +9,69 @@ generator client {
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
+  name      String?
+  image     String? // profile pic URL
   createdAt DateTime @default(now())
 
   linkedinAccount LinkedinAccount?
   posts           Post[]
+  userProfile     UserProfile?
 }
 
 model LinkedinAccount {
-  id             String   @id @default(uuid())
-  userId         String   @unique
-  user           User     @relation(fields: [userId], references: [id])
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  provider       String @default("linkedin")
+  providerUserId String // LinkedIn member id / URN
+
   accessToken    String
   refreshToken   String?
   tokenExpiresAt DateTime
-  linkedinUrn    String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+
+  lastSyncedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model UserProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  headline    String?
+  location    String?
+  linkedinUrl String?
+  avatarUrl   String?
+
+  updatedAt DateTime @updatedAt
 }
 
 model Post {
-  id             String      @id @default(uuid())
-  userId         String
-  user           User        @relation(fields: [userId], references: [id])
-  content        String
-  mediaUrls      String[]
-  status         PostStatus  @default(DRAFT)
-  scheduledAt    DateTime?
-  publishedAt    DateTime?
-  linkedinPostId String?
+  id              String     @id @default(uuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id])
+  content         String
+  mediaUrls       String[]
+  status          PostStatus @default(DRAFT)
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  linkedinPostUrn String? // store URN returned by LinkedIn API
 
-  analytics      PostAnalytics?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  analytics PostAnalytics?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 }
 
 model PostAnalytics {
-  id        String   @id @default(uuid())
-  postId    String   @unique
-  post      Post     @relation(fields: [postId], references: [id])
-  likes     Int      @default(0)
-  comments  Int      @default(0)
-  views     Int      @default(0)
-  shares    Int      @default(0)
-  fetchedAt DateTime @default(now())
+  id          String   @id @default(uuid())
+  postId      String   @unique
+  post        Post     @relation(fields: [postId], references: [id])
+  numLikes    Int      @default(0)
+  numComments Int      @default(0)
+  numShares   Int      @default(0)
+  fetchedAt   DateTime @default(now())
 }
 
 enum PostStatus {

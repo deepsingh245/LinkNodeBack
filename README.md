@@ -7,10 +7,10 @@ A powerful Node.js backend for managing, scheduling, and analyzing LinkedIn cont
 The system is built on a scalable Node.js architecture using the following core components:
 
 *   **API Layer**: Express.js with TypeScript.
-*   **Database**: PostgreSQL managed via Supabase, accessed using Prisma ORM.
-*   **Authentication**: Supabase Auth for user management + LinkedIn OAuth 2.0 for social connection.
+*   **Database**: PostgreSQL, accessed using Prisma ORM.
+*   **Authentication**: Auth for user management + LinkedIn OAuth 2.0 for social connection.
 *   **Job Queue**: BullMQ (Redis-backed) for reliable post scheduling and publishing.
-*   **AI Engine**: OpenAI (GPT-4o) for generating content in various styles.
+*   **AI Engine**: Google Gemini for generating content in various styles.
 
 ### Workflows
 
@@ -66,7 +66,7 @@ sequenceDiagram
 ### Prerequisites
 *   Node.js v18+
 *   Redis (Local or Cloud)
-*   Supabase Account (PostgreSQL)
+*   PostgreSQL database (any provider, e.g., Supabase, Render, Railway)
 *   LinkedIn Developer App
 
 ### Installation
@@ -85,19 +85,16 @@ sequenceDiagram
     # Server
     PORT=3000
 
-    # Database (Supabase)
-    DATABASE_URL="postgresql://postgres.[ref]:[password]@aws-0-region.pooler.supabase.com:6543/postgres?pgbouncer=true"
-    DIRECT_URL="postgresql://postgres.[ref]:[password]@aws-0-region.pooler.supabase.com:5432/postgres"
-
-    # Supabase Auth
-    SUPABASE_URL="https://[project-ref].supabase.co"
-    SUPABASE_SERVICE_KEY="[service-role-key]"
+    # PostgreSQL Database
+    DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE"
+    # Optional direct URL for Prisma migrations (if needed)
+    DIRECT_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE"
 
     # Background Jobs
     REDIS_URL="redis://localhost:6379"
 
     # AI
-    OPENAI_API_KEY="sk-..."
+    API_KEY="sk-..."
 
     # LinkedIn App
     LINKEDIN_CLIENT_ID="[client-id]"
@@ -116,8 +113,7 @@ sequenceDiagram
     # Development Mode (Hot Reload)
     npm run dev
 
-    # Production Build
-    npm run build
+    # Production Mode
     npm start
     ```
 
@@ -208,6 +204,6 @@ Get aggregated metrics for the authenticated user.
 
 ## 🛠️ Tech Stack Details
 
-*   **Prisma v7**: We use the latest Prisma version. Note that the connection URLs are configured in `prisma.config.ts` rather than `schema.prisma`.
+*   **Prisma v7** with **@prisma/adapter-pg**: Enables PostgreSQL connection via a Prisma adapter. Connection strings are read from `.env` using `dotenv`.
 *   **BullMQ**: Uses Redis to handle job persistence. If the server restarts, scheduled posts remain in the queue and will be processed when the server comes back up.
 *   **Safe-Guards**: The API implements global error handling and strictly validates environment variables on startup.

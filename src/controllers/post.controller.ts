@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { generatePostContent } from '../services/aiService';
 import { postQueue } from '../services/queueService';
-
-const prisma = new PrismaClient();
 
 // Generate Content
 export const generateContent = async (req: Request, res: Response) => {
@@ -41,6 +39,7 @@ export const createPost = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ error: 'Failed to save draft' });
     }
 };
+
 
 // Schedule Post
 export const schedulePost = async (req: AuthRequest, res: Response) => {
@@ -128,5 +127,33 @@ export const publishNow = async (req: AuthRequest, res: Response) => {
         res.json({ success: true, message: 'Publication started', post });
     } catch (error) {
         res.status(500).json({ error: 'Failed to publish post' });
+    }
+};
+
+// Get Drafts (new API)
+export const getDrafts = async (req: AuthRequest, res: Response) => {
+    try {
+        const drafts = await prisma.post.findMany({
+            where: { userId: req.user.id, status: 'DRAFT' },
+            orderBy: { createdAt: 'desc' },
+        });
+        res.json(drafts);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Failed to retrieve drafts' });
+    }
+};
+
+// Get Scheduled Posts
+export const getScheduledPosts = async (req: AuthRequest, res: Response) => {
+    try {
+        const scheduledPosts = await prisma.post.findMany({
+            where: { userId: req.user.id, status: 'SCHEDULED' },
+            orderBy: { scheduledAt: 'asc' },
+        });
+        res.json(scheduledPosts);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Failed to retrieve scheduled posts' });
     }
 };

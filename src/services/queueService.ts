@@ -1,6 +1,6 @@
 import { Queue, Worker } from 'bullmq';
 import { env } from '../config/env';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../prisma';
 
 // Redis connection
 const connection = {
@@ -9,8 +9,6 @@ const connection = {
 
 // Queue Definition
 export const postQueue = new Queue('post-publishing-queue', { connection });
-
-const prisma = new PrismaClient();
 
 // Worker Definition
 const worker = new Worker('post-publishing-queue', async (job) => {
@@ -75,7 +73,7 @@ const worker = new Worker('post-publishing-queue', async (job) => {
             data: {
                 status: 'PUBLISHED',
                 publishedAt: new Date(),
-                linkedinPostId: data.id,
+                linkedinPostUrn: data.id,
             },
         });
 
