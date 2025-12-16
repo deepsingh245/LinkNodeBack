@@ -31,7 +31,7 @@ const worker = new Worker('post-publishing-queue', async (job) => {
 
         // LinkedIn API Payload
         const payload = {
-            author: `urn:li:person:${account.linkedinUrn}`,
+            author: `urn:li:person:${account.providerUserId}`,
             lifecycleState: 'PUBLISHED',
             specificContent: {
                 'com.linkedin.ugc.ShareContent': {

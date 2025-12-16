@@ -8,6 +8,7 @@ export interface AuthRequest extends Request {
 
 export const requireAuth = (req: AuthRequest, res: Response, next: NextFunction): void => {
     const token = req.cookies.token;
+    console.log("🚀 ~ requireAuth ~ token:", token)
 
     if (!token) {
         res.status(401).json({ error: 'Missing authentication token' });
@@ -16,6 +17,7 @@ export const requireAuth = (req: AuthRequest, res: Response, next: NextFunction)
 
     try {
         const decoded = jwt.verify(token, env.JWT_SECRET);
+        console.log("🚀 ~ requireAuth ~ decoded:", decoded)
         req.user = decoded;
         next();
     } catch (err) {

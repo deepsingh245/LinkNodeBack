@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { getLinkedinAuthUrl, linkLinkedinCallback, register, login, loginWithLinkedinCallback, getCurrentUser, logout } from '../controllers/auth.controller';
+import { getLinkedinAuthUrl, linkLinkedinCallback, loginWithLinkedinCallback, getCurrentUser, logout } from '../controllers/auth.controller';
 import { requireAuth } from '../middleware/authMiddleware';
 
 const router = Router();
 
 // Auth
-router.post('/register', register);
-router.post('/login', login);
+// router.post('/register', register);
+// router.post('/login', login);
 router.get('/current-user', requireAuth, getCurrentUser)
 router.post('/logout', requireAuth, logout)
 

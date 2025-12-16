@@ -3,8 +3,6 @@ import { AuthRequest } from "../middleware/authMiddleware";
 import { prisma } from "../prisma";
 import fetch from "node-fetch";
 
-const LINKEDIN_TOKEN = process.env.LINKEDIN_ACCESS_TOKEN!;
-
 interface LinkedInAnalytics {
   numLikes: number;
   numComments: number;
@@ -12,13 +10,13 @@ interface LinkedInAnalytics {
 }
 
 // Helper to fetch LinkedIn analytics
-const fetchLinkedInAnalytics = async (postUrn: string): Promise<LinkedInAnalytics> => {
+const fetchLinkedInAnalytics = async (postUrn: string,  accessToken: string): Promise<LinkedInAnalytics> => {
   try {
     const res = await fetch(
       `https://api.linkedin.com/v2/socialActions/${encodeURIComponent(postUrn)}`,
       {
         headers: {
-          Authorization: `Bearer ${LINKEDIN_TOKEN}`,
+          Authorization: `Bearer ${accessToken}`,
           "X-Restli-Protocol-Version": "2.0.0",
         },
       }
@@ -32,76 +30,72 @@ const fetchLinkedInAnalytics = async (postUrn: string): Promise<LinkedInAnalytic
   }
 };
 
-export const getDashboardAnalytics = async (req: AuthRequest, res: Response) => {
+export const getDashboardAnalytics = async (
+  req: AuthRequest,
+  res: Response
+) => {
   const userId = req.user.id;
 
   try {
+    // 1️⃣ Fetch only YOUR data
     const posts = await prisma.post.findMany({
       where: { userId },
-      include: { analytics: true },
+      orderBy: { createdAt: "desc" },
     });
 
-    // Fetch LinkedIn analytics for each post
+    // 2️⃣ Fetch LinkedIn analytics in realtime
     const postsWithAnalytics = await Promise.all(
       posts.map(async (post) => {
-        const linkedinAnalytics = post.linkedinPostUrn
-          ? await fetchLinkedInAnalytics(post.linkedinPostUrn)
-          : { numLikes: 0, numComments: 0, numShares: 0 };
+        if (!post.linkedinPostUrn) {
+          return {
+            ...post,
+            analytics: {
+              numLikes: 0,
+              numComments: 0,
+              numShares: 0,
+            },
+          };
+        }
 
-        // Update analytics in DB
-        await prisma.postAnalytics.upsert({
-          where: { postId: post.id },
-          update: {
-            numLikes: linkedinAnalytics.numLikes,
-            numComments: linkedinAnalytics.numComments,
-            numShares: linkedinAnalytics.numShares,
-          },
-          create: {
-            postId: post.id,
-            numLikes: linkedinAnalytics.numLikes,
-            numComments: linkedinAnalytics.numComments,
-            numShares: linkedinAnalytics.numShares,
-          },
-        });
+        const analytics = await fetchLinkedInAnalytics(
+          post.linkedinPostUrn,
+          req.user.linkedinAccessToken // or fetched from DB
+        );
 
         return {
           ...post,
-          analytics: linkedinAnalytics,
+          analytics,
         };
       })
     );
 
-    // Aggregation
-    const totalPosts = postsWithAnalytics.length;
-    const totalLikes = postsWithAnalytics.reduce(
-      (sum, p) => sum + (p.analytics?.numLikes || 0),
-      0
-    );
-    const totalComments = postsWithAnalytics.reduce(
-      (sum, p) => sum + (p.analytics?.numComments || 0),
-      0
-    );
-    const totalShares = postsWithAnalytics.reduce(
-      (sum, p) => sum + (p.analytics?.numShares || 0),
-      0
+    // 3️⃣ Aggregations (runtime only)
+    const overview = postsWithAnalytics.reduce(
+      (acc, post) => {
+        acc.totalPosts += 1;
+        acc.totalLikes += post.analytics.numLikes;
+        acc.totalComments += post.analytics.numComments;
+        acc.totalShares += post.analytics.numShares;
+        return acc;
+      },
+      {
+        totalPosts: 0,
+        totalLikes: 0,
+        totalComments: 0,
+        totalShares: 0,
+      }
     );
 
-    // Recent posts
-    const recentPosts = postsWithAnalytics
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, 5);
+    // 4️⃣ Recent posts (last 5)
+    const recentPosts = postsWithAnalytics.slice(0, 5);
 
     res.json({
-      overview: {
-        totalPosts,
-        totalLikes,
-        totalComments,
-        totalShares,
-      },
+      overview,
       recentPosts,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Failed to fetch analytics" });
+    console.error("Dashboard analytics error:", error);
+    res.status(500).json({ error: "Failed to fetch dashboard analytics" });
   }
 };
+

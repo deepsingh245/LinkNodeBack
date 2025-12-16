@@ -4,7 +4,7 @@ import { generateContent, createPost, schedulePost, publishNow, getDrafts, getSc
 
 const router = Router();
 
-router.post('/generate', generateContent); // Protected? Probably yes.
+router.post('/generate', generateContent);
 router.post('/', requireAuth, createPost);
 router.get('/drafts', requireAuth, getDrafts);
 router.get('/scheduled', requireAuth, getScheduledPosts);
